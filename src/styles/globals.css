@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: var(--ilmora-page-min-width);
+  min-height: 100%;
+  scrollbar-color: var(--ilmora-line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+body {
+  min-width: var(--ilmora-page-min-width);
+  min-height: 100vh;
+  margin: 0;
+  background: var(--ilmora-canvas);
+  color: var(--ilmora-ink);
+  font-family: var(--ilmora-font-sans);
+  line-height: var(--ilmora-line-base);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: var(--ilmora-focus-ring-width) solid var(--ilmora-focus);
+  outline-offset: var(--ilmora-focus-ring-offset);
+  box-shadow: var(--ilmora-shadow-focus);
+}
+
+::selection {
+  background: var(--ilmora-accent-soft);
+  color: var(--ilmora-ink);
+}
+
+::-webkit-scrollbar {
+  width: var(--ilmora-scrollbar-size);
+  height: var(--ilmora-scrollbar-size);
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--ilmora-radius-scrollbar);
+  background: var(--ilmora-line-strong);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
