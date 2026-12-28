@@ -69,3 +69,9 @@ Application code lives in `src/`:
 - Frontend env (see `.env.example`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable/anon key only — never the service-role key). Without them the app runs in local/demo mode and existing local data is untouched.
 - Sync: each `ilmora.*.v1` localStorage key mirrors to one `user_data` row. Conflict rule is last-write-wins per key by `updated_at`. On first sign-in, existing local data migrates up if the cloud is empty. Resource file blobs remain in IndexedDB in v1; the `resources` bucket is ready for the next phase.
 - Auth redirect URLs in Supabase must include the production origin (and localhost for dev) for Google OAuth and password-reset emails.
+
+## Sentry error tracking
+
+- Org `waqars-den`, project `ilmora` (React). Frontend env: `VITE_SENTRY_DSN` (see `.env.example`; set in Vercel Production). Without it Sentry stays off and local/demo mode is unaffected.
+- Init lives in `src/lib/sentry.ts`: environment from Vite mode, `tracesSampleRate: 0.1`, no default PII. The app is wrapped in Sentry's `ErrorBoundary` with a branded reload fallback only when a DSN is present.
+- Plan: free Developer plan (14-day Business trial to 11 Jan 2027, then free; no card on file).
