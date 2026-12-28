@@ -75,3 +75,8 @@ Application code lives in `src/`:
 - Org `waqars-den`, project `ilmora` (React). Frontend env: `VITE_SENTRY_DSN` (see `.env.example`; set in Vercel Production). Without it Sentry stays off and local/demo mode is unaffected.
 - Init lives in `src/lib/sentry.ts`: environment from Vite mode, `tracesSampleRate: 0.1`, no default PII. The app is wrapped in Sentry's `ErrorBoundary` with a branded reload fallback only when a DSN is present.
 - Plan: free Developer plan (14-day Business trial to 11 Jan 2027, then free; no card on file).
+
+## PostHog analytics
+
+- Org/project `ILMORA` on PostHog US cloud (`https://us.i.posthog.com`), free plan, no card on file. Frontend env (see `.env.example`; set in Vercel Production): `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`. Without a key analytics stays off and local/demo mode is unaffected.
+- Init lives in `src/lib/analytics.ts`: autocapture + pageviews (including SPA route changes), `localStorage` persistence, respects Do Not Track, session recording disabled, and person profiles only for identified users. Custom events: `app_opened`, `target_sgpa_changed`, `matters_checkin_saved` via the `track()` helper (no-op when unconfigured).

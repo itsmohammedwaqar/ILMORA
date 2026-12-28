@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics';
 import { DEFAULT_MATTERS, type KeyEvent, type MatterAttribute, type SemesterTarget } from '../types/intelligence';
 function read<T>(key: string, fallback: T): T {
   try { const raw = window.localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
@@ -9,6 +10,7 @@ export function saveTarget(semesterId: string, targetSgpa: number) {
   const all = loadTargets().filter((t) => t.semesterId !== semesterId);
   all.push({ semesterId, targetSgpa, updatedAt: new Date().toISOString() });
   write('ilmora.targets.v1', all);
+  track('target_sgpa_changed', { target_sgpa: targetSgpa });
 }
 export const loadEvents = () => readCollection<KeyEvent>('ilmora.events.v1');
 export const saveEvents = (events: KeyEvent[]) => write('ilmora.events.v1', events);
@@ -16,7 +18,7 @@ export const loadMatters = (): MatterAttribute[] => {
   const saved = readCollection<MatterAttribute>('ilmora.matters.v1');
   return saved.length ? saved : DEFAULT_MATTERS;
 };
-export const saveMatters = (m: MatterAttribute[]) => write('ilmora.matters.v1', m);
+export const saveMatters = (m: MatterAttribute[]) => { write('ilmora.matters.v1', m); track('matters_checkin_saved', { attributes: m.length }); };
 
 /** One-click realistic demo semester so first open is never an empty shell. */
 export function seedDemoSemester() {
