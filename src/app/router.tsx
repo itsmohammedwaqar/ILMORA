@@ -24,6 +24,9 @@ import { semesterAssessmentsLoader } from '@/features/assessments/pages/semester
 import { DashboardPage } from '@/features/intelligence/pages/DashboardPage';
 import { MattersPage } from '@/features/intelligence/pages/MattersPage';
 import { GradingSettingsPage } from '@/features/performance/pages/GradingSettingsPage';
+import { DrivePage } from '@/features/drive/DrivePage';
+import { JournalPage } from '@/features/journal/JournalPage';
+import { RoadmapPage } from '@/features/roadmap/RoadmapPage';
 import { SemesterPerformancePage } from '@/features/performance/pages/SemesterPerformancePage';
 import { semesterPerformanceLoader } from '@/features/performance/pages/semesterPerformanceLoader';
 
@@ -31,6 +34,9 @@ export const router = createBrowserRouter([
   { path: '/', element: <App /> },
   { path: '/dashboard', element: <DashboardPage /> },
   { path: '/matters', element: <MattersPage /> },
+  { path: '/drive', element: <DrivePage /> },
+  { path: '/journal', element: <JournalPage /> },
+  { path: '/roadmap', element: <RoadmapPage /> },
   { path: '/semesters', element: <SemesterSelectionPage /> },
   { path: '/semesters/new', element: <SemesterEditorPage /> },
   { path: '/semesters/:semesterId/edit', element: <SemesterEditorPage /> },

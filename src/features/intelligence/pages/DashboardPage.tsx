@@ -89,6 +89,8 @@ export function DashboardPage() {
             <div className="mt-5 flex flex-wrap gap-2">
               <Button onClick={() => navigate(semester ? `/semesters/${semester.id}` : '/semesters')}>Enter academics <ArrowRight aria-hidden className="size-4" /></Button>
               <Button onClick={() => navigate('/semesters')} variant="outline">All semesters</Button>
+              <Button onClick={() => navigate('/drive')} variant="outline">Drive folders</Button>
+              <Button onClick={() => navigate('/journal')} variant="outline">Daily Notes</Button>
             </div>
           </Card>
           <Card>
@@ -99,7 +101,8 @@ export function DashboardPage() {
               <div><dt className="text-xs text-muted">Matters avg</dt><dd className="text-2xl font-semibold text-ink">{matterAvg ? `${matterAvg.toFixed(1)}/5` : '—'}</dd></div>
             </dl>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Button onClick={() => navigate('/matters')}><Heart aria-hidden className="size-4" /> What really matters</Button>
+              <Button onClick={() => navigate('/roadmap')}><Briefcase aria-hidden className="size-4" /> Employability roadmap</Button>
+              <Button onClick={() => navigate('/matters')} variant="outline"><Heart aria-hidden className="size-4" /> What really matters</Button>
             </div>
           </Card>
         </div>

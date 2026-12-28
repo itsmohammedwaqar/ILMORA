@@ -80,3 +80,17 @@ Application code lives in `src/`:
 
 - Org/project `ILMORA` on PostHog US cloud (`https://us.i.posthog.com`), free plan, no card on file. Frontend env (see `.env.example`; set in Vercel Production): `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`. Without a key analytics stays off and local/demo mode is unaffected.
 - Init lives in `src/lib/analytics.ts`: autocapture + pageviews (including SPA route changes), `localStorage` persistence, respects Do Not Track, session recording disabled, and person profiles only for identified users. Custom events: `app_opened`, `target_sgpa_changed`, `matters_checkin_saved` via the `track()` helper (no-op when unconfigured).
+
+## Google Drive backend (per semester)
+
+Route `/drive`. Each semester can get a Drive folder (`<Semester> Resources`) with a subfolder per subject, each containing `00-Overall-Resources` and `Unit 1`–`Unit 5` — the Third Sem Resources boilerplate. Add files in Drive itself; ILMORA tracks folder IDs (`ilmora.drive.v1`, synced), file counts per subject, file lists, and open-in-Drive links. Auth is Google Identity Services with the least-privilege `drive.file` scope (ILMORA only sees folders it created); tokens stay in memory and expire in about an hour.
+
+Setup (one time): in Google Cloud Console, create/select a project, enable the **Google Drive API**, configure the OAuth consent screen, and create an **OAuth 2.0 Client ID (Web application)** with authorised JavaScript origins `https://ilmora-iota.vercel.app` and `http://localhost:5173`. Put the client ID in `VITE_GOOGLE_CLIENT_ID` (Vercel Production env + local `.env`) and redeploy. Until then the Drive page shows a "not configured" state with a structure preview — no fake connection. The same OAuth client (ID + secret) can also enable the Supabase Google provider for Google sign-in.
+
+## Daily Notes
+
+Route `/journal`. One entry per semester per day (thoughts, plans, ideas, to-complete checklist, free note), autosaved to `ilmora.journal.v1` (synced), with previous-day navigation, search, word counts, and a writing streak. The last-7-days summary is extractive and runs on-device from the actual entries (themes, completion ratio, ideas captured), labelled "On-device summary". Set `VITE_AI_SUMMARY_ENDPOINT` to a service accepting `POST { entries }` and returning `{ summary }` to replace it with a real AI summarizer later.
+
+## Actual Work roadmap
+
+Route `/roadmap`, linked from the dashboard's Actual Work world. Twelve curated employability domains for a CS engineer in the AI era (DSA, core CS, development, system design, AI/ML + AI tools, databases/SQL, cloud/DevOps, Git/open source, communication, aptitude/interviews, projects/portfolio, internships/placement), each with why-it-matters, sub-skills, current/target level (0–5), next-actions checklist, resources note, and last-worked date. Overall readiness is weighted (level 70%, actions 30%). Seeded once into `ilmora.roadmap.v1` (synced); custom domains can be added, and user edits are never overwritten.

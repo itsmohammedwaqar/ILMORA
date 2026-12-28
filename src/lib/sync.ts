@@ -26,6 +26,9 @@ export const SYNC_KEYS = [
   'ilmora.targets.v1',
   'ilmora.events.v1',
   'ilmora.matters.v1',
+  'ilmora.drive.v1',
+  'ilmora.journal.v1',
+  'ilmora.roadmap.v1',
 ] as const;
 
 const META_KEY = 'ilmora.syncMeta.v1';

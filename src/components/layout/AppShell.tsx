@@ -30,6 +30,9 @@ export function AppShell({ children, mainClassName = defaultMainClassName }: App
             <NavLink className={navClass} to="/dashboard">Dashboard</NavLink>
             <NavLink className={navClass} to="/semesters">Academics</NavLink>
             <NavLink className={navClass} to="/matters">What matters</NavLink>
+            <NavLink className={navClass} to="/roadmap">Roadmap</NavLink>
+            <NavLink className={navClass} to="/journal">Daily Notes</NavLink>
+            <NavLink className={navClass} to="/drive">Drive</NavLink>
           </nav>
           <span className="ml-auto hidden items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs text-muted sm:inline-flex">
             Search <kbd className="font-sans font-semibold text-ink">Ctrl K</kbd>
