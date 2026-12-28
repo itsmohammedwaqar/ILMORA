@@ -1,4 +1,4 @@
-import type { AcademicAssessment } from '@/features/assessments/types/academicAssessment';
+import { RVCE_COMPONENTS, type AcademicAssessment } from '@/features/assessments/types/academicAssessment';
 
 const categoryLabels: Record<AcademicAssessment['category'], string> = {
   internal_test: 'CIE / Internal Test',
@@ -14,4 +14,8 @@ export function getAssessmentCategoryLabel(assessment: AcademicAssessment): stri
   return assessment.category === 'other' && assessment.customCategory
     ? assessment.customCategory
     : categoryLabels[assessment.category];
+}
+
+export function getRvceComponentLabel(assessment: AcademicAssessment): string | undefined {
+  return RVCE_COMPONENTS.find((item) => item.value === assessment.rvceComponent)?.label;
 }

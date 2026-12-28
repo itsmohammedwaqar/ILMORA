@@ -26,8 +26,26 @@ export function validateSubject(
     errors.courseTypeId = 'Choose a course type from this semester.';
   }
 
-  if (input.calculationMethod !== 'weighted' && input.calculationMethod !== 'total_marks') {
+  const rvceKinds = ['theory_3cr', 'theory_lab_4cr', 'theory_4cr', 'one_credit_50', 'custom'];
+  if (input.rvceCourseKind !== undefined && !rvceKinds.includes(input.rvceCourseKind)) {
+    errors.rvceCourseKind = 'Choose a valid RVCE course kind.';
+  }
+  const isRvce = input.rvceCourseKind !== undefined && input.rvceCourseKind !== 'custom';
+  if (
+    !isRvce &&
+    input.calculationMethod !== 'weighted' &&
+    input.calculationMethod !== 'total_marks' &&
+    input.calculationMethod !== 'rvce'
+  ) {
     errors.calculationMethod = 'Choose how assessments are combined for this subject.';
+  }
+  if (
+    input.theoryWeightPercent !== undefined &&
+    (!Number.isFinite(input.theoryWeightPercent) ||
+      input.theoryWeightPercent < 0 ||
+      input.theoryWeightPercent > 100)
+  ) {
+    errors.theoryWeightPercent = 'Theory weight must be between 0% and 100%.';
   }
 
   const normalizedCode = input.subjectCode ? normalizeSubjectCode(input.subjectCode) : '';

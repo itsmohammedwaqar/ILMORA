@@ -7,7 +7,7 @@ import {
   calculateAssessmentPercentage,
   formatAssessmentPercentage,
 } from '@/features/assessments/utils/assessmentCalculations';
-import { getAssessmentCategoryLabel } from '@/features/assessments/utils/assessmentLabels';
+import { getAssessmentCategoryLabel, getRvceComponentLabel } from '@/features/assessments/utils/assessmentLabels';
 
 interface AssessmentCardProps {
   assessment: AcademicAssessment;
@@ -41,6 +41,9 @@ export function AssessmentCard({
             <h3 className="break-words font-semibold text-ink">{assessment.title}</h3>
             <AssessmentStatusBadge status={assessment.status} />
             <Badge variant="neutral">{getAssessmentCategoryLabel(assessment)}</Badge>
+            {getRvceComponentLabel(assessment) && (
+              <Badge variant="information">{getRvceComponentLabel(assessment)}</Badge>
+            )}
           </div>
           {assessment.description && (
             <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">

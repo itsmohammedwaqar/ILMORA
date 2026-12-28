@@ -3,10 +3,12 @@ import type { FormEvent } from 'react';
 import { Button, Input } from '@/components/ui';
 import type { CourseType } from '@/features/course-types/types/courseType';
 import { SubjectValidationError } from '@/features/subjects/services/subjectStorage';
-import type {
-  Subject,
-  SubjectInput,
-  SubjectValidationErrors,
+import {
+  RVCE_COURSE_KINDS,
+  type RvceCourseKind,
+  type Subject,
+  type SubjectInput,
+  type SubjectValidationErrors,
 } from '@/features/subjects/types/subject';
 import { validateSubject } from '@/features/subjects/utils/subjectValidation';
 import { suggestCreditsForCourseType } from '@/features/subjects/utils/subjectQueries';
@@ -24,8 +26,10 @@ const emptyValues: SubjectInput = {
   name: '',
   courseTypeId: '',
   subjectCode: '',
-  credits: undefined,
-  calculationMethod: undefined,
+  calculationMethod: 'rvce',
+  rvceCourseKind: 'theory_3cr',
+  theoryWeightPercent: 50,
+  credits: 3,
   difficulty: 3,
   dependencies: '',
   description: '',
@@ -48,6 +52,8 @@ export function SubjectForm({
       subjectCode: subject.subjectCode ?? '',
       credits: selectedType && !selectedType.creditApplicable ? 0 : subject.credits,
       calculationMethod: subject.calculationMethod,
+      rvceCourseKind: subject.rvceCourseKind ?? 'custom',
+      theoryWeightPercent: subject.theoryWeightPercent ?? 50,
       difficulty: subject.difficulty ?? 3,
       dependencies: subject.dependencies ?? '',
       description: subject.description ?? '',
@@ -71,7 +77,10 @@ export function SubjectForm({
     setValues((current) => ({
       ...current,
       courseTypeId,
-      credits: suggestCreditsForCourseType(courseType),
+      credits:
+        current.rvceCourseKind && current.rvceCourseKind !== 'custom'
+          ? RVCE_COURSE_KINDS.find((item) => item.value === current.rvceCourseKind)?.credits
+          : suggestCreditsForCourseType(courseType),
     }));
     setErrors((current) => ({ ...current, courseTypeId: undefined, credits: undefined }));
     setFormError('');
@@ -197,6 +206,50 @@ export function SubjectForm({
       </div>
 
       <div className="space-y-1.5">
+        <label className="block text-sm font-medium text-ink" htmlFor="subject-rvce-kind">
+          RVCE course kind
+        </label>
+        <select
+          className="h-control w-full rounded-control border border-line-strong bg-surface px-3.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus"
+          id="subject-rvce-kind"
+          onChange={(event) => {
+            const kind = event.target.value as RvceCourseKind;
+            const preset = RVCE_COURSE_KINDS.find((item) => item.value === kind);
+            setValues((current) => ({
+              ...current,
+              rvceCourseKind: kind,
+              calculationMethod: kind === 'custom' ? current.calculationMethod : 'rvce',
+              credits: kind === 'custom' ? current.credits : preset?.credits,
+            }));
+            setErrors((current) => ({ ...current, rvceCourseKind: undefined, credits: undefined }));
+          }}
+          value={values.rvceCourseKind ?? 'custom'}
+        >
+          {RVCE_COURSE_KINDS.map((item) => (
+            <option key={item.value} value={item.value}>{item.label}</option>
+          ))}
+        </select>
+        <p className="text-sm leading-relaxed text-muted">
+          {RVCE_COURSE_KINDS.find((item) => item.value === (values.rvceCourseKind ?? 'custom'))?.description}
+        </p>
+        {values.rvceCourseKind === 'theory_lab_4cr' && (
+          <Input
+            error={errors.theoryWeightPercent}
+            label="Theory weight % of final total (lab takes the rest)"
+            max={100}
+            min={0}
+            onChange={(event) =>
+              update('theoryWeightPercent', event.target.value === '' ? undefined : Number(event.target.value))
+            }
+            step="any"
+            type="number"
+            value={values.theoryWeightPercent ?? 50}
+          />
+        )}
+      </div>
+
+      {(!values.rvceCourseKind || values.rvceCourseKind === 'custom') && (
+      <div className="space-y-1.5">
         <label className="block text-sm font-medium text-ink" htmlFor="subject-calculation-method">
           Assessment calculation method
         </label>
@@ -232,6 +285,8 @@ export function SubjectForm({
           weightages adding to 100%. Total marks mode combines obtained and maximum marks directly.
         </p>
       </div>
+
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">

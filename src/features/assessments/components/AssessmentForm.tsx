@@ -5,12 +5,14 @@ import type { Subject } from '@/features/subjects/types/subject';
 import type { SyllabusTopic } from '@/features/syllabus/types/syllabusTopic';
 import type { SyllabusUnit } from '@/features/syllabus/types/syllabusUnit';
 import { AcademicAssessmentValidationError } from '@/features/assessments/services/assessmentStorage';
-import type {
-  AcademicAssessment,
-  AcademicAssessmentCategory,
-  AcademicAssessmentInput,
-  AcademicAssessmentStatus,
-  AcademicAssessmentValidationErrors,
+import {
+  RVCE_COMPONENTS,
+  type AcademicAssessment,
+  type AcademicAssessmentCategory,
+  type AcademicAssessmentInput,
+  type AcademicAssessmentStatus,
+  type AcademicAssessmentValidationErrors,
+  type RvceComponent,
 } from '@/features/assessments/types/academicAssessment';
 
 interface AssessmentFormProps {
@@ -120,6 +122,7 @@ export function AssessmentForm({
     assessment?.weightagePercent === undefined ? '' : String(assessment.weightagePercent),
   );
   const [status, setStatus] = useState<AcademicAssessmentStatus>(assessment?.status ?? 'scheduled');
+  const [rvceComponent, setRvceComponent] = useState<RvceComponent | ''>(assessment?.rvceComponent ?? '');
   const [errors, setErrors] = useState<AcademicAssessmentValidationErrors>({});
   const [formError, setFormError] = useState('');
 
@@ -144,6 +147,7 @@ export function AssessmentForm({
       maxMarks: maxMarks.trim() ? Number(maxMarks) : Number.NaN,
       obtainedMarks: obtainedMarks.trim() ? Number(obtainedMarks) : undefined,
       weightagePercent: weightagePercent.trim() ? Number(weightagePercent) : undefined,
+      rvceComponent: rvceComponent || undefined,
       status,
     };
 
@@ -314,6 +318,25 @@ export function AssessmentForm({
           value={assessmentDate}
         />
       </div>
+      <SelectField
+        error={errors.rvceComponent}
+        id="assessment-rvce-component"
+        label="RVCE scheme component"
+        onChange={(value) => {
+          const component = value as RvceComponent | '';
+          setRvceComponent(component);
+          const preset = RVCE_COMPONENTS.find((item) => item.value === component);
+          if (preset && !assessment) setMaxMarks(String(preset.defaultMax));
+        }}
+        value={rvceComponent}
+      >
+        <option value="">Auto-detect from category / title</option>
+        {RVCE_COMPONENTS.map((item) => (
+          <option key={item.value} value={item.value}>
+            {item.label} · /{item.defaultMax}
+          </option>
+        ))}
+      </SelectField>
       <div className="grid gap-4 sm:grid-cols-3">
         <Input
           error={errors.maxMarks}

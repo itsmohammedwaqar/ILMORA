@@ -5,6 +5,11 @@ import type { GradingProfile } from '@/features/performance/types/grading';
 import type { ReadyGradingProfile } from '@/features/performance/utils/gradingValidation';
 import { isGradingProfileReady } from '@/features/performance/utils/gradingValidation';
 import { roundValue } from '@/features/performance/utils/rounding';
+import {
+  calculateRvceBreakdown,
+  isRvceSubject,
+  type RvceBreakdown,
+} from '@/features/performance/utils/rvceScheme';
 
 export type SubjectCalculationStatus =
   | 'awaiting-assessments'
@@ -31,6 +36,8 @@ export interface SubjectPerformanceResult {
   gradePoint?: number;
   outcome?: SubjectOutcome;
   includedInSgpa: boolean;
+  /** RVCE scheme breakdown (raw -> scaled per component) when applicable. */
+  rvce?: RvceBreakdown;
 }
 
 export type SemesterPerformanceStatus =
@@ -109,6 +116,7 @@ function makeSubjectResult(
     calculationStatus: 'incomplete-grading-configuration',
     reasons: [],
     includedInSgpa,
+    rvce: isRvceSubject(subject) ? calculateRvceBreakdown(subject, eligible) : undefined,
   };
 
   if (eligible.length === 0) {
@@ -119,10 +127,10 @@ function makeSubjectResult(
     };
   }
 
-  if (!subject.calculationMethod) {
+  if (!subject.calculationMethod && !isRvceSubject(subject)) {
     return {
       ...base,
-      reasons: ['Choose weighted assessment or total marks in the subject settings.'],
+      reasons: ['Choose an RVCE course kind, weighted assessment or total marks in the subject settings.'],
     };
   }
   if (!isGradingProfileReady(profile)) {
@@ -184,6 +192,26 @@ function makeSubjectResult(
     }
   }
 
+  if (base.rvce) {
+    if (!base.rvce.complete) {
+      const missing = base.rvce.lines.filter((l) => !l.complete).map((l) => l.label);
+      return {
+        ...base,
+        calculationStatus: 'awaiting-marks',
+        reasons: [
+          `RVCE scheme: ${base.rvce.secured}/100 secured, up to ${base.rvce.maxPossible}/100 possible. Still open: ${missing.join('; ')}.`,
+        ],
+      };
+    }
+    const counted = new Set(base.rvce.lines.flatMap((l) => l.countedIds));
+    return finishWithPercentage(
+      base,
+      base.rvce.secured,
+      eligible.filter((a) => counted.has(a.id)),
+      readyProfile,
+    );
+  }
+
   if (pendingResultCount > 0) {
     return {
       ...base,
@@ -227,6 +255,15 @@ function makeSubjectResult(
     };
   }
 
+  return finishWithPercentage(base, rawPercentage, eligible, readyProfile);
+}
+
+function finishWithPercentage(
+  base: SubjectPerformanceResult,
+  rawPercentage: number,
+  hurdleAssessments: AcademicAssessment[],
+  readyProfile: ReadyGradingProfile,
+): SubjectPerformanceResult {
   const percentage = roundValue(
     rawPercentage,
     readyProfile.percentageDecimalPlaces,
@@ -249,7 +286,7 @@ function makeSubjectResult(
   const minimumAssessmentPercentage = readyProfile.minimumAssessmentPercentage;
   const failedAssessment =
     minimumAssessmentPercentage !== undefined &&
-    eligible.some((assessment) => {
+    hurdleAssessments.some((assessment) => {
       const assessmentPercentage = roundValue(
         ((assessment.obtainedMarks ?? 0) / assessment.maxMarks) * 100,
         readyProfile.percentageDecimalPlaces,

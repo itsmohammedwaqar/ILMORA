@@ -10,6 +10,8 @@ import type { AcademicTask } from '@/features/tasks/types/academicTask';
 import { loadEvents, loadMatters, loadTargets, readCollection, saveEvents, saveTarget, seedDemoSemester } from '../services/intelligenceStorage';
 import type { KeyEvent } from '../types/intelligence';
 import { calculateSuggestedMarks, daysUntil, requiredPercent } from '../utils/suggestedMarks';
+import { RvceBreakdownView } from '@/features/performance/components/RvceBreakdownView';
+import { calculateRvceBreakdown, isRvceSubject } from '@/features/performance/utils/rvceScheme';
 
 interface DeadlineItem { id: string; title: string; date: string; kind: string; world: 'academics' | 'actual-work'; path?: string; }
 
@@ -57,7 +59,7 @@ export function DashboardPage() {
         {semesters.length === 0 && (
           <Card className="border-accent/40 bg-accent-soft/50">
             <h2 className="font-semibold text-ink">Start with a demo semester</h2>
-            <p className="mt-1 text-sm text-muted">Semester 4 subjects with dependencies, difficulty and CIE/SEE assessments, target SGPA 9.2. Edit or delete anything.</p>
+            <p className="mt-1 text-sm text-muted">Semester 4 subjects on the real RVCE scheme (best-2 CIE/quizzes, EL, SEE, lab + PBL), target SGPA 9.2. Edit or delete anything.</p>
             <Button className="mt-4" onClick={() => { seedDemoSemester(); window.location.reload(); }}>Load demo semester</Button>
           </Card>
         )}
@@ -106,7 +108,7 @@ export function DashboardPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-semibold text-ink"><Target aria-hidden className="size-5 text-accent" /> Target SGPA intelligence</h2>
-              <p className="mt-1 text-sm text-muted">Suggested marks recalculate from every Actually Got you enter, weighted by subject difficulty.</p>
+              <p className="mt-1 text-sm text-muted">Suggested marks respect RVCE component caps and best-2-of-3 CIE/quiz rules, recalculate from every Actually Got you enter, and are weighted by subject difficulty.</p>
             </div>
             <div className="flex flex-wrap items-end gap-3">
               {semesters.length > 1 && (
@@ -139,6 +141,24 @@ export function DashboardPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+          {semSubjects.filter(isRvceSubject).length > 0 && (
+            <div className="mt-6 space-y-4">
+              <h3 className="text-sm font-semibold text-ink">RVCE marks breakdown by subject</h3>
+              {semSubjects.filter(isRvceSubject).map((subject) => (
+                <details className="rounded-control border border-line p-3" key={subject.id}>
+                  <summary className="cursor-pointer text-sm font-medium text-ink">
+                    {subject.name} · {subject.credits} credits
+                  </summary>
+                  <div className="mt-3">
+                    <RvceBreakdownView
+                      breakdown={calculateRvceBreakdown(subject, semAssessments)}
+                      targetPercent={requiredPercent(target)}
+                    />
+                  </div>
+                </details>
+              ))}
             </div>
           )}
         </Card>

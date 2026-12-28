@@ -3,6 +3,7 @@ import { Badge, Card } from '@/components/ui';
 import type { GradingProfile } from '@/features/performance/types/grading';
 import type { SubjectPerformanceResult } from '@/features/performance/utils/performanceEngine';
 import { formatGradePoint, formatPercentage } from '@/features/performance/utils/rounding';
+import { RvceBreakdownView } from '@/features/performance/components/RvceBreakdownView';
 
 interface SubjectResultTableProps {
   semesterId: string;
@@ -28,10 +29,23 @@ function getResultBadge(result: SubjectPerformanceResult) {
   }
 }
 
-function methodLabel(method: SubjectPerformanceResult['calculationMethod']): string {
-  if (method === 'weighted') return 'Weighted';
-  if (method === 'total_marks') return 'Total marks';
+function methodLabel(result: SubjectPerformanceResult): string {
+  if (result.rvce) return 'RVCE scheme';
+  if (result.calculationMethod === 'weighted') return 'Weighted';
+  if (result.calculationMethod === 'total_marks') return 'Total marks';
   return 'Not set';
+}
+
+function projectedGradePoint(
+  profile: GradingProfile | undefined,
+  percentage: number,
+): number | undefined {
+  return profile?.gradeBands.find(
+    (band) =>
+      percentage >= band.minimumPercentage &&
+      (percentage < band.maximumPercentage ||
+        (band.maximumPercentage === 100 && percentage <= 100)),
+  )?.gradePoint;
 }
 
 export function SubjectResultTable({ semesterId, results, profile }: SubjectResultTableProps) {
@@ -83,6 +97,16 @@ export function SubjectResultTable({ semesterId, results, profile }: SubjectResu
                         Excluded from SGPA by the non-credit rule
                       </p>
                     )}
+                    {result.rvce && (
+                      <details className="mt-2 max-w-2xl">
+                        <summary className="cursor-pointer text-xs font-medium text-accent">
+                          RVCE marks breakdown (raw → scaled)
+                        </summary>
+                        <div className="mt-2 rounded-control border border-line bg-surface-muted/50 p-3">
+                          <RvceBreakdownView breakdown={result.rvce} targetPercent={90} />
+                        </div>
+                      </details>
+                    )}
                     {result.reasons.map((reason) => (
                       <p
                         className="mt-1 max-w-lg text-xs leading-relaxed text-warning"
@@ -93,12 +117,25 @@ export function SubjectResultTable({ semesterId, results, profile }: SubjectResu
                     ))}
                   </td>
                   <td className="px-4 py-4 align-top">{result.credits}</td>
-                  <td className="px-4 py-4 align-top">{methodLabel(result.calculationMethod)}</td>
+                  <td className="px-4 py-4 align-top">{methodLabel(result)}</td>
                   <td className="px-4 py-4 align-top">
                     {formatPercentage(result.percentage, profile?.percentageDecimalPlaces)}
+                    {result.rvce && !result.rvce.complete && (
+                      <p className="mt-1 text-xs whitespace-nowrap text-muted">
+                        {result.rvce.secured}–{result.rvce.maxPossible} projected
+                      </p>
+                    )}
                   </td>
                   <td className="px-4 py-4 align-top">{result.letterGrade ?? '—'}</td>
-                  <td className="px-4 py-4 align-top">{formatGradePoint(result.gradePoint)}</td>
+                  <td className="px-4 py-4 align-top">
+                    {formatGradePoint(result.gradePoint)}
+                    {result.rvce && !result.rvce.complete && profile && (
+                      <p className="mt-1 text-xs whitespace-nowrap text-muted">
+                        GP {projectedGradePoint(profile, result.rvce.secured) ?? '—'}–
+                        {projectedGradePoint(profile, result.rvce.maxPossible) ?? '—'} projected
+                      </p>
+                    )}
+                  </td>
                   <td className="px-5 py-4 align-top">
                     <Badge variant={badge.variant}>{badge.label}</Badge>
                   </td>

@@ -13,6 +13,10 @@ try {
   const storage = await server.ssrLoadModule(
     '/src/features/performance/services/gradingStorage.ts',
   );
+  const rvce = await server.ssrLoadModule('/src/features/performance/utils/rvceScheme.ts');
+  const suggested = await server.ssrLoadModule(
+    '/src/features/intelligence/utils/suggestedMarks.ts',
+  );
 
   const profile = {
     id: 'global',
@@ -356,6 +360,139 @@ try {
   assert.deepEqual(storage.getGradingProfile(), JSON.parse(JSON.stringify(saved)));
   assert.equal(JSON.parse(values.get('ilmora.gradingProfiles.v1')).id, 'global');
   assert.ok(validation.getGradingConfigurationIssues(undefined).length > 0);
+
+
+  // ---- RVCE marks-distribution scheme (28 Dec 2026 spec) ----
+  const rvceSubject = (id, kind, credits, extra = {}) => ({
+    ...subject(id, 'sem-1', credits, 'rvce'),
+    rvceCourseKind: kind,
+    theoryWeightPercent: 50,
+    ...extra,
+  });
+  const ra = (id, subjectId, rvceComponent, obtainedMarks, maxMarks) => ({
+    ...assessment(id, subjectId, obtainedMarks, maxMarks, {
+      status: obtainedMarks === undefined ? 'scheduled' : 'completed',
+    }),
+    rvceComponent,
+    category: 'other',
+  });
+  const theoryMarks = (sid, see = 80) => [
+    ra(`${sid}-cie1`, sid, 'cie', 40, 50),
+    ra(`${sid}-cie2`, sid, 'cie', 30, 50),
+    ra(`${sid}-cie3`, sid, 'cie', 45, 50),
+    ra(`${sid}-q1`, sid, 'quiz', 8, 10),
+    ra(`${sid}-q2`, sid, 'quiz', 6, 10),
+    ra(`${sid}-q3`, sid, 'quiz', 9, 10),
+    ra(`${sid}-el`, sid, 'el', 36, 40),
+    ra(`${sid}-see`, sid, 'see', see, 100),
+  ];
+
+  // Theory 3cr: best-2 CIE (45+40=85/100 -> 34/40, CIE-2 dropped),
+  // best-2 quiz (9+8=17/20, Quiz-2 dropped), EL 36/40.
+  // Internal raw 34+17+36=87 -> scaled 43.5/50. SEE 80 -> 40/50. Total 83.5.
+  const theory = rvceSubject('rvce-theory', 'theory_3cr', 3);
+  const theoryBreakdown = rvce.calculateRvceBreakdown(theory, theoryMarks('rvce-theory'));
+  const lineOf = (b, c) => b.lines.find((l) => l.component === c);
+  assert.equal(lineOf(theoryBreakdown, 'cie').rawObtained, 34);
+  assert.deepEqual(lineOf(theoryBreakdown, 'cie').droppedIds, ['rvce-theory-cie2']);
+  assert.equal(lineOf(theoryBreakdown, 'quiz').rawObtained, 17);
+  assert.deepEqual(lineOf(theoryBreakdown, 'quiz').droppedIds, ['rvce-theory-q2']);
+  assert.equal(lineOf(theoryBreakdown, 'el').rawObtained, 36);
+  assert.equal(theoryBreakdown.internalRaw, 87);
+  assert.equal(theoryBreakdown.internalScaled, 43.5);
+  assert.equal(theoryBreakdown.seeScaled, 40);
+  assert.equal(theoryBreakdown.secured, 83.5);
+  assert.equal(theoryBreakdown.complete, true);
+  const theoryResult = calculate(theory, theoryMarks('rvce-theory'));
+  assert.equal(theoryResult.calculationStatus, 'calculated');
+  assert.equal(theoryResult.percentage, 83.5);
+
+  // Perfect theory course = 100 (internal 100 -> 50, SEE 100 -> 50).
+  const perfect = theoryMarks('rvce-theory', 100).map((a) => ({ ...a, obtainedMarks: a.maxMarks }));
+  assert.equal(rvce.calculateRvceBreakdown(theory, perfect).secured, 100);
+
+  // Maths-type 4cr theory-only: identical structure, 4 credits.
+  const maths = rvceSubject('rvce-maths', 'theory_4cr', 4);
+  const mathsBreakdown = rvce.calculateRvceBreakdown(maths, theoryMarks('rvce-maths'));
+  assert.equal(mathsBreakdown.secured, 83.5);
+  assert.equal(maths.credits, 4);
+  assert.equal(mathsBreakdown.labInternal, undefined);
+
+  // Theory+lab 4cr: theory 83.5 + lab (9+18+16+42=85) = 168.5/200 -> 84.25.
+  // PBL raw = 16 internal + 42 lab SEE = 58 of 70.
+  const labSubject = rvceSubject('rvce-lab', 'theory_lab_4cr', 4);
+  const labMarks = [
+    ...theoryMarks('rvce-lab'),
+    ra('rvce-lab-labcie', 'rvce-lab', 'lab_cie', 9, 10),
+    ra('rvce-lab-record', 'rvce-lab', 'lab_record', 18, 20),
+    ra('rvce-lab-pbl', 'rvce-lab', 'pbl_internal', 16, 20),
+    ra('rvce-lab-labsee', 'rvce-lab', 'lab_see_pbl', 42, 50),
+  ];
+  const labBreakdown = rvce.calculateRvceBreakdown(labSubject, labMarks);
+  assert.equal(labBreakdown.labInternal, 43);
+  assert.equal(labBreakdown.labSee, 42);
+  assert.equal(labBreakdown.pblRawTotal, 58);
+  assert.equal(labBreakdown.pblRawMax, 70);
+  assert.equal(labBreakdown.secured, 84.25);
+  assert.equal(calculate(labSubject, labMarks).percentage, 84.25);
+  // Configurable weighting: theory 60% / lab 40%.
+  const weightedLab = rvce.calculateRvceBreakdown(
+    rvceSubject('rvce-lab', 'theory_lab_4cr', 4, { theoryWeightPercent: 60 }),
+    labMarks,
+  );
+  assert.equal(weightedLab.secured, 84.1);
+
+  // 1-credit: 42/50 -> 84%.
+  const oneCredit = rvceSubject('rvce-1cr', 'one_credit_50', 1);
+  const oneBreakdown = rvce.calculateRvceBreakdown(oneCredit, [
+    ra('rvce-1cr-total', 'rvce-1cr', 'one_credit', 42, 50),
+  ]);
+  assert.equal(oneBreakdown.secured, 84);
+  assert.equal(
+    calculate(oneCredit, [ra('rvce-1cr-total', 'rvce-1cr', 'one_credit', 42, 50)]).percentage,
+    84,
+  );
+
+  // Pending SEE: secured/maxPossible range + SEE needed for 90%.
+  const pendingSee = theoryMarks('rvce-theory').map((a) =>
+    a.rvceComponent === 'see' ? { ...a, obtainedMarks: undefined, status: 'scheduled' } : a,
+  );
+  const pendingBreakdown = rvce.calculateRvceBreakdown(theory, pendingSee);
+  assert.equal(pendingBreakdown.complete, false);
+  assert.equal(pendingBreakdown.secured, 43.5);
+  assert.equal(pendingBreakdown.maxPossible, 93.5);
+  assert.deepEqual(rvce.seeMarksNeeded(pendingBreakdown, 90), { needed: 93, feasible: true });
+  assert.equal(rvce.seeMarksNeeded(pendingBreakdown, 98).feasible, false);
+  assert.equal(calculate(theory, pendingSee).calculationStatus, 'awaiting-marks');
+
+  // Legacy records without rvceComponent are inferred, never crash.
+  const legacy = theoryMarks('rvce-theory').map((a) => ({
+    ...a,
+    rvceComponent: undefined,
+    category:
+      a.rvceComponent === 'cie'
+        ? 'internal_test'
+        : a.rvceComponent === 'see'
+          ? 'external_exam'
+          : a.rvceComponent === 'el'
+            ? 'project'
+            : 'quiz',
+    title: a.id,
+  }));
+  assert.equal(rvce.calculateRvceBreakdown(theory, legacy).secured, 83.5);
+
+  // Suggested marks respect caps and the best-2 bar: pending CIE-3 must
+  // beat the lowest counted CIE (40/50) to count at all.
+  const suggestionInput = [
+    ra('s-cie1', 'rvce-theory', 'cie', 45, 50),
+    ra('s-cie2', 'rvce-theory', 'cie', 40, 50),
+    ra('s-cie3', 'rvce-theory', 'cie', undefined, 50),
+    ra('s-see', 'rvce-theory', 'see', undefined, 100),
+  ];
+  const suggestions = suggested.calculateSuggestedMarks(suggestionInput, [theory], 9.2);
+  assert.ok(suggestions.get('s-cie3').suggested > 40, 'pending CIE suggested above best-2 bar');
+  assert.ok(suggestions.get('s-cie3').suggested <= 50, 'CIE suggestion within cap');
+  assert.ok(suggestions.get('s-see').suggested <= 100, 'SEE suggestion within cap');
 
   stdout.write('Grading engine numerical and persistence assertions passed.\n');
 } finally {

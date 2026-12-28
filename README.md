@@ -1,8 +1,12 @@
 # ILMORA
 
-ILMORA is a frontend prototype for an academic management platform. It includes a simulated login, a two-worlds dashboard (Actual Work / Academics), semester, course type, subject and component management, syllabus units/topics, academic tasks, assessments with target-SGPA suggested-vs-actual marks intelligence, faculty/PYQ resources, performance/grading, key events with next-work suggestion, a What Really Matters attributes page, Ctrl+K search, and a design system showcase.
+ILMORA is a frontend prototype for an academic management platform. It includes a simulated login, a two-worlds dashboard (Actual Work / Academics), semester, course type, subject and component management, syllabus units/topics, academic tasks, assessments with target-SGPA suggested-vs-actual marks intelligence, faculty/PYQ resources, performance/grading with the RVCE marks-distribution scheme, key events with next-work suggestion, a What Really Matters attributes page, Ctrl+K search, and a design system showcase.
 
 **Live:** https://ilmora-iota.vercel.app Authentication is simulated and not secure; do not enter real account credentials. Academic information is stored only in the current browser's local storage and is not backed up or shared across devices.
+
+## RVCE marks scheme
+
+Subjects carry an RVCE course kind (Theory 3cr, Theory+Lab 4cr, Theory-only 4cr e.g. Maths, 1-credit 50-mark, or Custom). Theory: internals raw 100 → 50 (best-2 of 3 CIEs accumulated /100 reduced to 40, best-2 of 3 quizzes = 20, EL project 40) + SEE 100 → 50. Theory+Lab adds lab 100 (internal 50 = 10 lab CIE + 20 record + 20 PBL; lab SEE 50 = PBL presentation, so PBL = 70 raw marks); theory 100 + lab 100 → 100 with configurable theory/lab weight (default 50/50). 1-credit courses total 50 marks. Assessments carry an RVCE component; older records are inferred from category/title. Suggested marks respect component caps and best-2 rules. Engine: `src/features/performance/utils/rvceScheme.ts`, tests: `npm run test:grading`.
 
 ## Technology
 

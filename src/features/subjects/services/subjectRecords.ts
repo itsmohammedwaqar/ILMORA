@@ -17,7 +17,15 @@ function isSubject(value: unknown): value is Subject {
     subject.credits >= 0 &&
     (subject.calculationMethod === undefined ||
       subject.calculationMethod === 'weighted' ||
-      subject.calculationMethod === 'total_marks') &&
+      subject.calculationMethod === 'total_marks' ||
+      subject.calculationMethod === 'rvce') &&
+    (subject.rvceCourseKind === undefined ||
+      ['theory_3cr', 'theory_lab_4cr', 'theory_4cr', 'one_credit_50', 'custom'].includes(
+        subject.rvceCourseKind,
+      )) &&
+    (subject.theoryWeightPercent === undefined ||
+      (typeof subject.theoryWeightPercent === 'number' &&
+        Number.isFinite(subject.theoryWeightPercent))) &&
     (subject.description === undefined || typeof subject.description === 'string') &&
     typeof subject.createdAt === 'string' &&
     typeof subject.updatedAt === 'string'

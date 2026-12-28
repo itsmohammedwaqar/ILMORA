@@ -48,6 +48,11 @@ function isAcademicAssessment(value: unknown): value is AcademicAssessment {
         Number.isFinite(assessment.weightagePercent) &&
         assessment.weightagePercent >= 0 &&
         assessment.weightagePercent <= 100)) &&
+    (assessment.rvceComponent === undefined ||
+      [
+        'cie', 'quiz', 'el', 'see', 'lab_cie', 'lab_record',
+        'pbl_internal', 'lab_see_pbl', 'one_credit', 'other',
+      ].includes(assessment.rvceComponent)) &&
     typeof assessment.status === 'string' &&
     statuses.has(assessment.status) &&
     typeof assessment.createdAt === 'string' &&
