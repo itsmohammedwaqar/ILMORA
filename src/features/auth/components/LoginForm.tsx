@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, Card, Input } from '@/components/ui';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 interface LoginErrors {
   email?: string;
@@ -20,6 +21,7 @@ export function LoginForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<LoginErrors>({});
   const [message, setMessage] = useState('');
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
 
   function handleEmailChange(value: string) {
     setEmail(value);
@@ -54,12 +56,55 @@ export function LoginForm() {
     if (Object.keys(nextErrors).length > 0) return;
 
     setIsSubmitting(true);
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 600));
+    if (!supabase) {
+      // Local/demo mode: no cloud configured, keep existing local data.
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 400));
+      navigate('/dashboard');
+      return;
+    }
+    const credentials = { email: normalizedEmail, password };
+    const { data, error } =
+      mode === 'signup'
+        ? await supabase.auth.signUp(credentials)
+        : await supabase.auth.signInWithPassword(credentials);
+    setIsSubmitting(false);
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    if (mode === 'signup' && !data.session) {
+      setMessage('Account created. Check your email to confirm, then sign in — your local data migrates on first sign-in.');
+      setMode('signin');
+      return;
+    }
     navigate('/dashboard');
   }
 
-  function showPlaceholderMessage(text: string) {
-    setMessage(text);
+  async function handleGoogle() {
+    if (!supabase) {
+      setMessage('Cloud sign-in is not configured yet. Use demo access below.');
+      return;
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/dashboard` },
+    });
+    if (error) setMessage(error.message);
+  }
+
+  async function handleForgotPassword() {
+    if (!supabase) {
+      setMessage('Password recovery needs cloud sign-in configured.');
+      return;
+    }
+    if (!emailPattern.test(email.trim())) {
+      setErrors({ email: 'Enter your email first, then tap Forgot password.' });
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/`,
+    });
+    setMessage(error ? error.message : 'Password reset email sent. Check your inbox.');
   }
 
   return (
@@ -128,11 +173,7 @@ export function LoginForm() {
           </label>
           <button
             className="min-h-8 text-sm font-medium text-accent underline-offset-4 hover:underline"
-            onClick={() =>
-              showPlaceholderMessage(
-                'Password recovery will be available when authentication is connected.',
-              )
-            }
+            onClick={() => void handleForgotPassword()}
             type="button"
           >
             Forgot password?
@@ -143,10 +184,10 @@ export function LoginForm() {
           {isSubmitting ? (
             <>
               <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-              Signing in…
+              {mode === 'signup' ? 'Creating account…' : 'Signing in…'}
             </>
           ) : (
-            'Log in'
+            mode === 'signup' ? 'Create account' : 'Log in'
           )}
         </Button>
 
@@ -158,7 +199,7 @@ export function LoginForm() {
 
         <Button
           className="w-full"
-          onClick={() => showPlaceholderMessage('Google sign-in is not connected yet.')}
+          onClick={() => void handleGoogle()}
           variant="outline"
         >
           <span
@@ -180,23 +221,28 @@ export function LoginForm() {
       <div className="mt-5 flex items-start gap-2.5 rounded-control border border-line bg-surface-muted px-3 py-2.5">
         <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-info" />
         <p className="text-xs leading-relaxed text-muted">
-          Demo access only. Authentication is simulated and not secure. Do not use real account
-          credentials.
+{isSupabaseConfigured
+            ? 'Sign in to sync your workspace across devices. Your existing local data migrates to your account on first sign-in.'
+            : 'Demo access only. Cloud sync is not configured in this build, so data stays in this browser.'}
         </p>
       </div>
 
       <p className="mt-6 text-center text-sm text-muted">
-        New to ILMORA?{' '}
+{mode === 'signin' ? 'New to ILMORA?' : 'Already have an account?'}{' '}
         <button
           className="font-medium text-accent underline-offset-4 hover:underline"
-          onClick={() =>
-            showPlaceholderMessage(
-              'Account creation will be available when authentication is connected.',
-            )
-          }
+          onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setMessage(''); }}
           type="button"
         >
-          Create account
+          {mode === 'signin' ? 'Create account' : 'Sign in'}
+        </button>
+        {' · '}
+        <button
+          className="font-medium text-accent underline-offset-4 hover:underline"
+          onClick={() => navigate('/dashboard')}
+          type="button"
+        >
+          Continue in demo mode
         </button>
       </p>
     </Card>

@@ -2,7 +2,7 @@
 
 ILMORA is a frontend prototype for an academic management platform. It includes a simulated login, a two-worlds dashboard (Actual Work / Academics), semester, course type, subject and component management, syllabus units/topics, academic tasks, assessments with target-SGPA suggested-vs-actual marks intelligence, faculty/PYQ resources, performance/grading with the RVCE marks-distribution scheme, key events with next-work suggestion, a What Really Matters attributes page, Ctrl+K search, and a design system showcase.
 
-**Live:** https://ilmora-iota.vercel.app Authentication is simulated and not secure; do not enter real account credentials. Academic information is stored only in the current browser's local storage and is not backed up or shared across devices.
+**Live:** https://ilmora-iota.vercel.app Sign in with email/password or Google (Supabase Auth) to sync your workspace across devices; demo mode keeps data only in the current browser.
 
 ## RVCE marks scheme
 
@@ -62,3 +62,10 @@ Application code lives in `src/`:
 - Keep subject screens, reusable feature components, types, validation, and local storage logic together in `src/features/subjects/`.
 - Treat demo authentication and browser-only semester storage as prototype foundations, not secure or synced product services.
 - Run `npm run lint` and `npm run build` before submitting changes.
+
+## Supabase cloud sync
+
+- Schema: run `supabase/schema.sql` once in the Supabase SQL Editor (tables `profiles`, `user_data` with row-level security, private `resources` storage bucket with per-user folder policies).
+- Frontend env (see `.env.example`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable/anon key only — never the service-role key). Without them the app runs in local/demo mode and existing local data is untouched.
+- Sync: each `ilmora.*.v1` localStorage key mirrors to one `user_data` row. Conflict rule is last-write-wins per key by `updated_at`. On first sign-in, existing local data migrates up if the cloud is empty. Resource file blobs remain in IndexedDB in v1; the `resources` bucket is ready for the next phase.
+- Auth redirect URLs in Supabase must include the production origin (and localhost for dev) for Google OAuth and password-reset emails.
